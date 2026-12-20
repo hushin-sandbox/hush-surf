@@ -7,17 +7,19 @@ const __dirname = dirname(fileURLToPath(import.meta.url));
 const rootDir = resolve(__dirname, '..');
 const distDir = resolve(rootDir, 'dist');
 const isWatch = process.argv.includes('--watch');
+const isRelease = process.argv.includes('--release');
 
 function copyStaticFiles() {
   mkdirSync(distDir, { recursive: true });
   cpSync(resolve(rootDir, 'manifest.json'), resolve(distDir, 'manifest.json'));
   cpSync(resolve(rootDir, 'src/options/options.html'), resolve(distDir, 'options.html'));
   cpSync(resolve(rootDir, 'src/options/options.css'), resolve(distDir, 'options.css'));
+  cpSync(resolve(rootDir, 'assets/icons'), resolve(distDir, 'icons'), { recursive: true });
 }
 
 const commonOptions = {
   bundle: true,
-  sourcemap: true,
+  sourcemap: !isRelease,
   target: ['chrome120'],
   logLevel: 'info',
 };

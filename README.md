@@ -17,6 +17,7 @@ npm install
 npm run typecheck
 npm test
 npm run build
+npm run zip   # Chrome Web Store 提出用 release/hush-surf-v*.zip を生成
 ```
 
 ## Chrome への読み込み手順
@@ -31,4 +32,6 @@ npm run build
 
 - [docs/requirements.md](./docs/requirements.md) : 要件定義書
 - [docs/design.md](./docs/design.md) : 基本設計書
+- [docs/privacy-policy.md](./docs/privacy-policy.md) : プライバシーポリシー（日本語 / English）
+- [docs/store-listing.md](./docs/store-listing.md) : Chrome Web Store 公開申請ガイド
 - [examples/hush-surf.config.js](./examples/hush-surf.config.js) : カスタマイズ設定サンプル

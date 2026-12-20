@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>hush-surf Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="container">
+      <header class="page-header">
+        <h1>hush-surf</h1>
+        <p class="subtitle">Minimal, auditable Vim-like keyboard navigation (MV3)</p>
+      </header>
+
+      <section id="status-card" class="card">
+        <div class="card-header">
+          <h2>ランタイム状態</h2>
+          <button id="recheck-btn" type="button" class="btn btn-secondary">状態を再確認</button>
+        </div>
+        <div id="mode-badge" class="badge">確認中...</div>
+        <div id="userscripts-guide" class="alert alert-warn hidden">
+          <strong>カスタム設定 JS を有効にする手順：</strong>
+          <ol>
+            <li>Chrome で <code>chrome://extensions</code> を開く</li>
+            <li><code>hush-surf</code> の「詳細」を開く</li>
+            <li><strong>「ユーザースクリプトを許可」</strong>（Allow User Scripts）を ON にする</li>
+            <li>この画面の「状態を再確認」を押す</li>
+          </ol>
+          <p class="note">※ 未有効の間も、組み込みデフォルトのキー操作はフォールバックモードで動作します。</p>
+        </div>
+
+        <dl class="meta-grid">
+          <dt>設定ソース</dt>
+          <dd id="meta-source">-</dd>
+          <dt>取得元 URL</dt>
+          <dd id="meta-url">-</dd>
+          <dt>最終更新</dt>
+          <dd id="meta-updated">-</dd>
+          <dt>サイズ</dt>
+          <dd id="meta-size">-</dd>
+          <dt>SHA-256</dt>
+          <dd id="meta-hash" class="mono">-</dd>
+        </dl>
+
+        <div id="config-error-box" class="alert alert-error hidden"></div>
+      </section>
+
+      <section class="card">
+        <h2>HTTPS URL から設定を手動取得</h2>
+        <p class="help-text">
+          <code>https://</code> URL（GitHub Raw 等）から設定 JS を手動で取得し、ローカルにキャッシュします。起動時の自動リモート取得は行いません。
+        </p>
+        <div class="input-row">
+          <input
+            id="https-url-input"
+            type="url"
+            placeholder="https://raw.githubusercontent.com/username/dotfiles/main/hush-surf.config.js"
+          />
+          <button id="fetch-apply-btn" type="button" class="btn btn-primary">取得して適用</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <h2>ローカル設定エディタ（現在キャッシュ中のコード）</h2>
+          <div class="btn-group">
+            <button id="save-local-btn" type="button" class="btn btn-primary">ローカル保存＆適用</button>
+            <button id="reset-btn" type="button" class="btn btn-danger">設定をクリア</button>
+          </div>
+        </div>
+        <p class="help-text">
+          設定を変更した後は、すでに開いているタブをリロードすると新しい設定が反映されます。
+        </p>
+        <textarea
+          id="code-editor"
+          spellcheck="false"
+          placeholder="// 例:\nconst { mapKey, addSearchAlias, copyText } = api;\naddSearchAlias('alc', 'alc', 'https://eow.alc.co.jp/search?q={0}');"
+        ></textarea>
+      </section>
+
+      <section class="card">
+        <h2>無効化中のサイト（Alt-s で切替）</h2>
+        <p class="help-text">
+          各ページ上で <code>Alt-s</code> を押すと、そのドメインでの <code>hush-surf</code> を有効・無効に切り替えられます。
+        </p>
+        <ul id="disabled-hosts-list" class="host-list"></ul>
+      </section>
+
+      <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+    </main>
+
+    <script type="module" src="options.js"></script>
+  </body>
+</html>

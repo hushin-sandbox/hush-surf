@@ -1,0 +1,20 @@
+{
+  "name": "hush-surf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Minimal, auditable Vim-like keyboard navigation Chrome extension (MV3) with zero runtime dependencies.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "watch": "node scripts/build.mjs --watch",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test tests/*.test.ts"
+  },
+  "dependencies": {},
+  "devDependencies": {
+    "@types/chrome": "^0.0.312",
+    "@types/node": "^24.0.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.8.0"
+  }
+}

@@ -181,7 +181,7 @@ mapKey('=c', 'Summarize with Claude', () => openBackground(`https://claude.ai/ne
 mapKey('=p', 'Summarize with Perplexity', () => openBackground(`https://www.perplexity.ai/?q=${createAiQuery()}`), {
   category: 'AI',
 });
-mapKey('=g', 'Summarize with Gemini', () => openBackground(`https://gemini.google.com/app?q=${createAiQuery()}`), {
+mapKey('=g', 'Summarize with Gemini', () => openBackground(`https://gemini.google.com/app#q=${createAiQuery()}`), {
   category: 'AI',
 });
 
@@ -194,7 +194,7 @@ const createTranslateQuery = () => {
 mapKey(
   '=t',
   'Translate with Gemini',
-  () => openBackground(`https://gemini.google.com/app?q=${createTranslateQuery()}`),
+  () => openBackground(`https://gemini.google.com/app#q=${createTranslateQuery()}`),
   { category: 'AI' },
 );
 

@@ -8,6 +8,52 @@ import {
 import type { BookmarkItemInfo, HistoryItemInfo, TabInfo } from '../shared/types.ts';
 import { getExtensionStatus, syncScripts } from './script-manager.ts';
 
+const OFFSCREEN_DOCUMENT_PATH = 'offscreen.html';
+let clipboardReadQueue: Promise<string> = Promise.resolve('');
+
+async function hasOffscreenDocument(): Promise<boolean> {
+  const offscreenUrl = chrome.runtime.getURL(OFFSCREEN_DOCUMENT_PATH);
+  const contexts = await chrome.runtime.getContexts({
+    contextTypes: [chrome.runtime.ContextType.OFFSCREEN_DOCUMENT],
+    documentUrls: [offscreenUrl],
+  });
+  return contexts.length > 0;
+}
+
+function readClipboardViaOffscreen(): Promise<string> {
+  const run = async (): Promise<string> => {
+    const createdHere = !(await hasOffscreenDocument());
+    if (createdHere) {
+      await chrome.offscreen.createDocument({
+        url: OFFSCREEN_DOCUMENT_PATH,
+        reasons: [chrome.offscreen.Reason.CLIPBOARD],
+        justification: 'Read clipboard text for p / P / S commands.',
+      });
+    }
+    try {
+      const response = (await chrome.runtime.sendMessage({
+        target: 'offscreen',
+        type: 'clipboard.read',
+      })) as { ok: true; text: string } | { ok: false; error: string } | undefined;
+      if (!response) {
+        throw new Error('クリップボード読み取り用オフスクリーン応答がありません');
+      }
+      if (!response.ok) {
+        throw new Error(response.error);
+      }
+      return response.text;
+    } finally {
+      if (createdHere) {
+        await chrome.offscreen.closeDocument().catch(() => undefined);
+      }
+    }
+  };
+
+  const next = clipboardReadQueue.then(run, run);
+  clipboardReadQueue = next;
+  return next;
+}
+
 async function getCurrentTab(
   sender: chrome.runtime.MessageSender,
 ): Promise<chrome.tabs.Tab | undefined> {
@@ -258,6 +304,11 @@ export async function handleRpcRequest(
       case 'site.enableHost': {
         const hosts = await enableDisabledHost(request.host);
         return { ok: true, data: { hosts } };
+      }
+
+      case 'clipboard.read': {
+        const text = await readClipboardViaOffscreen();
+        return { ok: true, data: { text } };
       }
 
       case 'options.open': {

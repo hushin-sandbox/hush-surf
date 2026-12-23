@@ -6,8 +6,9 @@ function isRpcRequest(value: unknown): value is RpcRequest {
   return (
     typeof value === 'object' &&
     value !== null &&
+    (value as { target?: unknown }).target !== 'offscreen' &&
     'type' in value &&
-    typeof (value as { type: unknown }).type === 'string'
+    typeof (value as { type?: unknown }).type === 'string'
   );
 }
 

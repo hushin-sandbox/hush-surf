@@ -1,4 +1,5 @@
 import { formatSearchUrl } from '../../shared/matcher.ts';
+import { callRpc } from '../rpc-client.ts';
 
 function fallbackCopyText(text: string): boolean {
   const textarea = document.createElement('textarea');
@@ -68,10 +69,17 @@ export async function copyHtmlToClipboard(
 }
 
 export async function readTextFromClipboard(): Promise<string> {
-  if (!navigator.clipboard?.readText) {
-    throw new Error('クリップボードの読み取りがサポートされていません');
+  try {
+    const res = await callRpc({ type: 'clipboard.read' });
+    return res.text;
+  } catch (rpcErr) {
+    if (navigator.clipboard?.readText) {
+      return navigator.clipboard.readText();
+    }
+    throw rpcErr instanceof Error
+      ? rpcErr
+      : new Error('クリップボードの読み取りがサポートされていません');
   }
-  return navigator.clipboard.readText();
 }
 
 export function looksLikeUrl(input: string): boolean {

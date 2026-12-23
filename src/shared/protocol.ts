@@ -30,6 +30,7 @@ export type RpcRequest =
   | { type: 'site.toggleDisabled'; host: string }
   | { type: 'site.listDisabled' }
   | { type: 'site.enableHost'; host: string }
+  | { type: 'clipboard.read' }
   | { type: 'options.open' };
 
 export interface RpcResponseMap {
@@ -57,6 +58,7 @@ export interface RpcResponseMap {
   'site.toggleDisabled': { disabled: boolean };
   'site.listDisabled': { hosts: string[] };
   'site.enableHost': { hosts: string[] };
+  'clipboard.read': { text: string };
   'options.open': null;
 }
 

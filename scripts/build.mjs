@@ -14,6 +14,7 @@ function copyStaticFiles() {
   cpSync(resolve(rootDir, 'manifest.json'), resolve(distDir, 'manifest.json'));
   cpSync(resolve(rootDir, 'src/options/options.html'), resolve(distDir, 'options.html'));
   cpSync(resolve(rootDir, 'src/options/options.css'), resolve(distDir, 'options.css'));
+  cpSync(resolve(rootDir, 'src/offscreen/offscreen.html'), resolve(distDir, 'offscreen.html'));
   cpSync(resolve(rootDir, 'assets/icons'), resolve(distDir, 'icons'), { recursive: true });
 }
 
@@ -41,6 +42,12 @@ const targets = [
     ...commonOptions,
     entryPoints: [resolve(rootDir, 'src/options/options.ts')],
     outfile: resolve(distDir, 'options.js'),
+    format: 'esm',
+  },
+  {
+    ...commonOptions,
+    entryPoints: [resolve(rootDir, 'src/offscreen/offscreen.ts')],
+    outfile: resolve(distDir, 'offscreen.js'),
     format: 'esm',
   },
 ];

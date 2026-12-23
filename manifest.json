@@ -19,6 +19,7 @@
     "storage",
     "userScripts",
     "scripting",
+    "offscreen",
     "clipboardRead",
     "clipboardWrite"
   ],

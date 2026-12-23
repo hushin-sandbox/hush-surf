@@ -39,6 +39,7 @@ export type CommandId =
   | 'omnibar.tabs'
   | 'omnibar.bookmarks'
   | 'omnibar.open'
+  | 'omnibar.urls'
   | 'chrome.extensions'
   | 'chrome.options'
   | 'ui.help'
@@ -67,11 +68,12 @@ export interface SearchAlias {
 
 export type SiteMatcher = string | RegExp;
 
-export type OmnibarMode = 'tabs' | 'bookmarks' | 'open' | 'search';
+export type OmnibarMode = 'tabs' | 'bookmarks' | 'open' | 'urls' | 'search';
 
 export interface OmnibarOptions {
   mode: OmnibarMode;
   alias?: string;
+  tabbed?: boolean;
 }
 
 export interface TabInfo {

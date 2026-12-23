@@ -45,6 +45,7 @@ type HushSurfCommandId =
   | 'omnibar.tabs'
   | 'omnibar.bookmarks'
   | 'omnibar.open'
+  | 'omnibar.urls'
   | 'chrome.extensions'
   | 'chrome.options'
   | 'ui.help'
@@ -123,8 +124,9 @@ interface HushSurfConfigApi {
   notify(message: string, durationMs?: number): void;
   sendKey(key: 'ArrowLeft' | 'ArrowRight' | 'ArrowUp' | 'ArrowDown' | 'Enter'): void;
   openOmnibar(opts: {
-    mode: 'tabs' | 'bookmarks' | 'open' | 'search';
+    mode: 'tabs' | 'bookmarks' | 'open' | 'urls' | 'search';
     alias?: string;
+    tabbed?: boolean;
   }): void;
 }
 

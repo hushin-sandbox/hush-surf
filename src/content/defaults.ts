@@ -1,5 +1,5 @@
 import { formatSearchUrl } from '../shared/matcher.ts';
-import type { HushSurfSettings } from '../shared/types.ts';
+import type { HushSurfSettings, OmnibarOptions } from '../shared/types.ts';
 import {
   copyTextToClipboard,
   readTextFromClipboard,
@@ -40,7 +40,7 @@ export interface BuiltinDeps {
   settings: HushSurfSettings;
   hints: HintController;
   notify: (message: string) => void;
-  openOmnibar: (opts: { mode: 'tabs' | 'bookmarks' | 'open' | 'search'; alias?: string }) => void;
+  openOmnibar: (opts: OmnibarOptions) => void;
   openHelp: () => void;
   toggleEnabled: () => Promise<void> | void;
   openFind: () => void;
@@ -392,6 +392,12 @@ export function registerBuiltinCommandsAndDefaults(
     handler: () => openOmnibar({ mode: 'open' }),
   });
   registry.registerCommand({
+    id: 'omnibar.urls',
+    category: 'Omnibar',
+    description: 'URL を開く（タブ・ブックマーク・履歴・検索を統合）',
+    handler: () => openOmnibar({ mode: 'urls', tabbed: true }),
+  });
+  registry.registerCommand({
     id: 'chrome.extensions',
     category: 'Chrome',
     description: '拡張機能管理 (chrome://extensions/) を開く',
@@ -485,6 +491,7 @@ export function registerBuiltinCommandsAndDefaults(
   registry.bindDefault('T', 'omnibar.tabs');
   registry.bindDefault('b', 'omnibar.bookmarks');
   registry.bindDefault('o', 'omnibar.open');
+  registry.bindDefault('t', 'omnibar.urls');
   registry.bindDefault('ge', 'chrome.extensions');
   registry.bindDefault('gs', 'chrome.options');
   registry.bindDefault('?', 'ui.help');

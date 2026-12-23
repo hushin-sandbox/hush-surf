@@ -1,5 +1,10 @@
 import { formatSearchUrl } from '../../shared/matcher.ts';
-import type { SearchAlias } from '../../shared/types.ts';
+import type {
+  BookmarkItemInfo,
+  HistoryItemInfo,
+  SearchAlias,
+  TabInfo,
+} from '../../shared/types.ts';
 import { looksLikeUrl } from '../actions/clipboard.ts';
 
 export function filterByTokens<T>(
@@ -71,4 +76,46 @@ export function parseOpenInput(
     query: trimmed,
     searchUrl: formatSearchUrl(defaultSearchUrl, trimmed),
   };
+}
+
+export type UnifiedUrlCandidate =
+  | { kind: 'tab'; tab: TabInfo }
+  | { kind: 'bookmark'; item: BookmarkItemInfo }
+  | { kind: 'history'; item: HistoryItemInfo };
+
+export function mergeUnifiedUrlCandidates(params: {
+  query: string;
+  tabs: readonly TabInfo[];
+  bookmarks: readonly BookmarkItemInfo[];
+  history: readonly HistoryItemInfo[];
+  limit?: number;
+}): UnifiedUrlCandidate[] {
+  const { query, tabs, bookmarks, history, limit = 60 } = params;
+  const filteredTabs = filterByTokens(tabs, query, (t) => `${t.title} ${t.url}`);
+  const filteredBookmarks = filterByTokens(bookmarks, query, (b) => `${b.title} ${b.url}`);
+  const filteredHistory = filterByTokens(history, query, (h) => `${h.title} ${h.url}`);
+
+  const seenUrls = new Set<string>();
+  const results: UnifiedUrlCandidate[] = [];
+
+  for (const tab of filteredTabs) {
+    results.push({ kind: 'tab', tab });
+    if (tab.url) {
+      seenUrls.add(tab.url);
+    }
+  }
+
+  for (const item of filteredBookmarks) {
+    if (seenUrls.has(item.url)) continue;
+    seenUrls.add(item.url);
+    results.push({ kind: 'bookmark', item });
+  }
+
+  for (const item of filteredHistory) {
+    if (seenUrls.has(item.url)) continue;
+    seenUrls.add(item.url);
+    results.push({ kind: 'history', item });
+  }
+
+  return results.slice(0, limit);
 }

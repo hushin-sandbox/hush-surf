@@ -1,7 +1,16 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { filterByTokens, parseOpenInput } from '../src/content/ui/omnibar-filter.ts';
-import type { SearchAlias } from '../src/shared/types.ts';
+import {
+  filterByTokens,
+  mergeUnifiedUrlCandidates,
+  parseOpenInput,
+} from '../src/content/ui/omnibar-filter.ts';
+import type {
+  BookmarkItemInfo,
+  HistoryItemInfo,
+  SearchAlias,
+  TabInfo,
+} from '../src/shared/types.ts';
 
 describe('filterByTokens', () => {
   it('filters case-insensitively with space-separated AND tokens', () => {
@@ -63,5 +72,120 @@ describe('parseOpenInput', () => {
         'https://www.google.com/search?q=chrome%20userScripts',
       );
     }
+  });
+});
+
+describe('mergeUnifiedUrlCandidates', () => {
+  const makeTab = (id: number, title: string, url: string): TabInfo => ({
+    id,
+    title,
+    url,
+    active: false,
+    pinned: false,
+    index: id,
+    windowId: 1,
+  });
+
+  const makeBookmark = (title: string, url: string): BookmarkItemInfo => ({
+    title,
+    url,
+  });
+
+  const makeHistory = (title: string, url: string): HistoryItemInfo => ({
+    title,
+    url,
+    lastVisitTime: 1000,
+    visitCount: 1,
+  });
+
+  it('orders open tabs before bookmarks before history', () => {
+    const res = mergeUnifiedUrlCandidates({
+      query: '',
+      tabs: [makeTab(1, 'Open Tab', 'https://tab.example.com')],
+      bookmarks: [makeBookmark('Saved Bookmark', 'https://bm.example.com')],
+      history: [makeHistory('Visited Page', 'https://hist.example.com')],
+    });
+
+    assert.deepEqual(
+      res.map((c) => c.kind),
+      ['tab', 'bookmark', 'history'],
+    );
+  });
+
+  it('deduplicates bookmark and history URLs already seen while keeping distinct open tabs', () => {
+    const sharedUrl = 'https://github.com/hushin/hush-surf';
+    const bmUrl = 'https://developer.mozilla.org/ja/';
+
+    const res = mergeUnifiedUrlCandidates({
+      query: '',
+      tabs: [
+        makeTab(1, 'hush-surf tab 1', sharedUrl),
+        makeTab(2, 'hush-surf tab 2', sharedUrl),
+      ],
+      bookmarks: [
+        makeBookmark('hush-surf bookmark', sharedUrl),
+        makeBookmark('MDN', bmUrl),
+        makeBookmark('MDN duplicate', bmUrl),
+      ],
+      history: [
+        makeHistory('hush-surf history', sharedUrl),
+        makeHistory('MDN history', bmUrl),
+        makeHistory('Unique history', 'https://example.com/unique'),
+      ],
+    });
+
+    assert.deepEqual(
+      res.map((c) =>
+        c.kind === 'tab' ? `tab:${c.tab.id}:${c.tab.url}` : `${c.kind}:${c.item.url}`,
+      ),
+      [
+        `tab:1:${sharedUrl}`,
+        `tab:2:${sharedUrl}`,
+        `bookmark:${bmUrl}`,
+        'history:https://example.com/unique',
+      ],
+    );
+  });
+
+  it('filters across tabs, bookmarks, and history with case-insensitive space-separated AND tokens', () => {
+    const res = mergeUnifiedUrlCandidates({
+      query: 'DOCS google',
+      tabs: [
+        makeTab(1, 'Google Docs - Spec', 'https://docs.google.com/document/1'),
+        makeTab(2, 'GitHub', 'https://github.com'),
+      ],
+      bookmarks: [
+        makeBookmark('Google Cloud Docs', 'https://cloud.google.com/docs'),
+        makeBookmark('MDN Docs', 'https://developer.mozilla.org/docs'),
+      ],
+      history: [
+        makeHistory('Google Workspace', 'https://workspace.google.com/docs/intro'),
+        makeHistory('Google Search', 'https://www.google.com'),
+      ],
+    });
+
+    assert.deepEqual(
+      res.map((c) => (c.kind === 'tab' ? c.tab.title : c.item.title)),
+      ['Google Docs - Spec', 'Google Cloud Docs', 'Google Workspace'],
+    );
+  });
+
+  it('respects the limit parameter', () => {
+    const res = mergeUnifiedUrlCandidates({
+      query: '',
+      tabs: [
+        makeTab(1, 'T1', 'https://example.com/1'),
+        makeTab(2, 'T2', 'https://example.com/2'),
+      ],
+      bookmarks: [makeBookmark('B1', 'https://example.com/3')],
+      history: [makeHistory('H1', 'https://example.com/4')],
+      limit: 3,
+    });
+
+    assert.equal(res.length, 3);
+    assert.deepEqual(
+      res.map((c) => c.kind),
+      ['tab', 'tab', 'bookmark'],
+    );
   });
 });

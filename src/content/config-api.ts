@@ -12,7 +12,12 @@ import {
   copyTextToClipboard,
 } from './actions/clipboard.ts';
 import { sendSyntheticKey, type SyntheticKey } from './actions/navigation.ts';
-import type { KeyHandler, KeyRegistry, SiteRule } from './key-engine.ts';
+import {
+  deleteBindingsByPrefix,
+  type KeyHandler,
+  type KeyRegistry,
+  type SiteRule,
+} from './key-engine.ts';
 import { callRpc } from './rpc-client.ts';
 
 export interface SiteScopeApi {
@@ -103,7 +108,6 @@ export function createConfigApi(params: {
           }
           const tokens = parseKeySequence(keys);
           const seq = serializeKeySequence(tokens);
-          rule.unmaps.delete(seq);
           rule.bindings.set(seq, {
             sequence: seq,
             tokens,
@@ -118,7 +122,6 @@ export function createConfigApi(params: {
         mapKey(keys, description, handler, opts) {
           const tokens = parseKeySequence(keys);
           const seq = serializeKeySequence(tokens);
-          rule.unmaps.delete(seq);
           rule.bindings.set(seq, {
             sequence: seq,
             tokens,
@@ -132,8 +135,10 @@ export function createConfigApi(params: {
         unmap(keys) {
           const list = Array.isArray(keys) ? keys : [keys];
           for (const k of list) {
-            const seq = serializeKeySequence(parseKeySequence(k));
-            rule.bindings.delete(seq);
+            const tokens = parseKeySequence(k);
+            if (tokens.length === 0) continue;
+            const seq = serializeKeySequence(tokens);
+            deleteBindingsByPrefix(rule.bindings, tokens);
             rule.unmaps.add(seq);
           }
         },

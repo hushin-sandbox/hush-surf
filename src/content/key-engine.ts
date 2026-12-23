@@ -40,6 +40,29 @@ export interface SiteRule {
   onInitCallbacks: Array<() => void>;
 }
 
+export function startsWithKeyTokens(
+  tokens: readonly string[],
+  prefix: readonly string[],
+): boolean {
+  if (prefix.length === 0 || tokens.length < prefix.length) return false;
+  for (let i = 0; i < prefix.length; i += 1) {
+    if (tokens[i] !== prefix[i]) return false;
+  }
+  return true;
+}
+
+export function deleteBindingsByPrefix(
+  bindings: Map<string, KeyBinding>,
+  prefix: readonly string[],
+): void {
+  if (prefix.length === 0) return;
+  for (const [seq, binding] of bindings) {
+    if (startsWithKeyTokens(binding.tokens, prefix)) {
+      bindings.delete(seq);
+    }
+  }
+}
+
 export class KeyRegistry {
   private readonly commands = new Map<CommandId, CommandDefinition>();
   private readonly defaultBindings = new Map<string, KeyBinding>();
@@ -86,7 +109,6 @@ export class KeyRegistry {
     }
     const tokens = parseKeySequence(keys);
     const seq = serializeKeySequence(tokens);
-    this.globalUnmaps.delete(seq);
     this.globalBindings.set(seq, {
       sequence: seq,
       tokens,
@@ -106,7 +128,6 @@ export class KeyRegistry {
   ): void {
     const tokens = parseKeySequence(keys);
     const seq = serializeKeySequence(tokens);
-    this.globalUnmaps.delete(seq);
     this.globalBindings.set(seq, {
       sequence: seq,
       tokens,
@@ -120,8 +141,10 @@ export class KeyRegistry {
   unmapGlobal(keys: string | readonly string[]): void {
     const list = Array.isArray(keys) ? keys : [keys];
     for (const k of list) {
-      const seq = serializeKeySequence(parseKeySequence(k));
-      this.globalBindings.delete(seq);
+      const tokens = parseKeySequence(k);
+      if (tokens.length === 0) continue;
+      const seq = serializeKeySequence(tokens);
+      deleteBindingsByPrefix(this.globalBindings, tokens);
       this.globalUnmaps.add(seq);
     }
     this.revision += 1;
@@ -144,9 +167,13 @@ export class KeyRegistry {
   }
 
   getToggleBindings(): Map<string, KeyBinding> {
+    const unmapPrefixes = Array.from(this.globalUnmaps, parseKeySequence);
     const result = new Map<string, KeyBinding>();
     for (const [seq, binding] of this.defaultBindings) {
-      if (binding.commandId === 'ui.toggleEnabled' && !this.globalUnmaps.has(seq)) {
+      if (
+        binding.commandId === 'ui.toggleEnabled' &&
+        !unmapPrefixes.some((prefix) => startsWithKeyTokens(binding.tokens, prefix))
+      ) {
         result.set(seq, binding);
       }
     }
@@ -178,7 +205,7 @@ export class KeyRegistry {
     }
 
     for (const seq of this.globalUnmaps) {
-      active.delete(seq);
+      deleteBindingsByPrefix(active, parseKeySequence(seq));
     }
 
     for (const [seq, binding] of this.globalBindings) {
@@ -197,7 +224,7 @@ export class KeyRegistry {
       }
 
       for (const seq of rule.unmaps) {
-        active.delete(seq);
+        deleteBindingsByPrefix(active, parseKeySequence(seq));
       }
 
       for (const [seq, binding] of rule.bindings) {

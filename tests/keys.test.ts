@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { createConfigApi } from '../src/content/config-api.ts';
+import { createDefaultSettings } from '../src/content/defaults.ts';
 import {
   getPendingCandidates,
   KeyRegistry,
@@ -136,5 +138,98 @@ describe('KeyRegistry & matchKeyBuffer', () => {
       candidates.map((c) => c.remaining),
       ['e', 'g', 's', 'x0'],
     );
+  });
+
+  it('unmaps multi-key bindings matching the unmapped token prefix globally and per site', () => {
+    const registry = new KeyRegistry();
+    registry.registerCommand({ id: 'scroll.top', category: 'Scroll', description: 'top', handler: () => {} });
+    registry.registerCommand({ id: 'scroll.bottom', category: 'Scroll', description: 'bottom', handler: () => {} });
+    registry.registerCommand({ id: 'tab.first', category: 'Tabs', description: 'first', handler: () => {} });
+    registry.registerCommand({ id: 'tab.closeLeft', category: 'Tabs', description: 'closeLeft', handler: () => {} });
+    registry.registerCommand({ id: 'tab.moveLeft', category: 'Tabs', description: 'moveLeft', handler: () => {} });
+    registry.registerCommand({ id: 'tab.togglePin', category: 'Tabs', description: 'togglePin', handler: () => {} });
+    registry.registerCommand({ id: 'omnibar.open', category: 'Omnibar', description: 'open', handler: () => {} });
+
+    registry.bindDefault('gg', 'scroll.top');
+    registry.bindDefault('G', 'scroll.bottom');
+    registry.bindDefault('g0', 'tab.first');
+    registry.bindDefault('gx0', 'tab.closeLeft');
+    registry.bindDefault('<<', 'tab.moveLeft');
+    registry.bindDefault('<Alt-p>', 'tab.togglePin');
+    registry.bindDefault('o', 'omnibar.open');
+
+    const api = createConfigApi({
+      settings: createDefaultSettings(),
+      registry,
+      searchAliases: new Map(),
+      notify: () => {},
+      openOmnibar: () => {},
+    });
+
+    api.mapKey('gS', 'Open Chrome settings', () => {});
+    api.mapKey('oa', 'Search alc', () => {});
+    api.mapKey('=g', 'Summarize with Gemini', () => {});
+
+    api.onSite('www.youtube.com', (site) => {
+      site.unmap(['g', '<']);
+    });
+
+    api.onSite('mail.google.com', (site) => {
+      site.unmap(['o', 'gx']);
+    });
+
+    const yt = registry.resolveBindings('https://www.youtube.com/watch?v=abc');
+    assert.equal(matchKeyBuffer(['g'], yt).status, 'none');
+    assert.equal(matchKeyBuffer(['g', 'g'], yt).status, 'none');
+    assert.equal(matchKeyBuffer(['g', '0'], yt).status, 'none');
+    assert.equal(matchKeyBuffer(['g', 'x', '0'], yt).status, 'none');
+    assert.equal(matchKeyBuffer(['g', 'S'], yt).status, 'none');
+    assert.equal(matchKeyBuffer(['G'], yt).status, 'exact');
+    assert.equal(matchKeyBuffer(['=', 'g'], yt).status, 'exact');
+    assert.equal(matchKeyBuffer(['<', '<'], yt).status, 'none');
+    // Unmapping '<' must not affect '<Alt-p>' because matching is token-based
+    assert.equal(matchKeyBuffer(['<Alt-p>'], yt).status, 'exact');
+
+    const gmail = registry.resolveBindings('https://mail.google.com/mail/u/0/');
+    assert.equal(matchKeyBuffer(['o'], gmail).status, 'none');
+    assert.equal(matchKeyBuffer(['o', 'a'], gmail).status, 'none');
+    assert.equal(matchKeyBuffer(['g', 'x', '0'], gmail).status, 'none');
+    assert.equal(matchKeyBuffer(['g', 'g'], gmail).status, 'exact');
+  });
+
+  it('allows re-binding a single key or sub-sequence after unmapping a prefix', () => {
+    const registry = new KeyRegistry();
+    registry.registerCommand({ id: 'scroll.top', category: 'Scroll', description: 'top', handler: () => {} });
+    registry.registerCommand({ id: 'tab.first', category: 'Tabs', description: 'first', handler: () => {} });
+    registry.bindDefault('gg', 'scroll.top');
+    registry.bindDefault('g0', 'tab.first');
+
+    const api = createConfigApi({
+      settings: createDefaultSettings(),
+      registry,
+      searchAliases: new Map(),
+      notify: () => {},
+      openOmnibar: () => {},
+    });
+
+    api.onSite('example.com', (site) => {
+      site.unmap('g');
+      site.mapKey('g', 'Custom g', () => {});
+    });
+
+    const example = registry.resolveBindings('https://example.com/');
+    assert.equal(matchKeyBuffer(['g'], example).status, 'exact');
+    assert.equal(matchKeyBuffer(['g', 'g'], example).status, 'none');
+    assert.equal(matchKeyBuffer(['g', '0'], example).status, 'none');
+
+    // Global unmap also removes previously registered global bindings with that prefix
+    api.mapKey('gS', 'Open Chrome settings', () => {});
+    api.unmap('g');
+    api.bind('gg', 'scroll.top');
+
+    const other = registry.resolveBindings('https://other.example/');
+    assert.equal(matchKeyBuffer(['g', 'g'], other).status, 'exact');
+    assert.equal(matchKeyBuffer(['g', '0'], other).status, 'none');
+    assert.equal(matchKeyBuffer(['g', 'S'], other).status, 'none');
   });
 });

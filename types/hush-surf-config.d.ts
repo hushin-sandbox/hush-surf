@@ -72,6 +72,10 @@ interface HushSurfSiteScopeApi {
     handler: () => void | Promise<void>,
     opts?: { category?: string },
   ): void;
+  /**
+   * Unmap exact key bindings and any multi-key bindings starting with the given key prefix
+   * (e.g. `unmap('g')` also unmaps `gg`, `g0`, `ge`, `gx0`, etc.).
+   */
   unmap(keys: string | readonly string[]): void;
   disableAll(): void;
   disableAllExcept(keys: readonly string[]): void;
@@ -97,6 +101,10 @@ interface HushSurfConfigApi {
     handler: () => void | Promise<void>,
     opts?: { category?: string },
   ): void;
+  /**
+   * Unmap exact key bindings and any multi-key bindings starting with the given key prefix
+   * (e.g. `unmap('g')` also unmaps `gg`, `g0`, `ge`, `gx0`, etc.).
+   */
   unmap(keys: string | readonly string[]): void;
   disableAllExcept(keys: readonly string[]): void;
   onSite(

@@ -88,6 +88,7 @@ function collectTextRanges(query: string): Range[] {
 
 export class FindBarUi {
   private barOpen = false;
+  private barEl: HTMLDivElement | null = null;
   private inputEl: HTMLInputElement | null = null;
   private countEl: HTMLSpanElement | null = null;
   private lastQuery = '';
@@ -122,6 +123,7 @@ export class FindBarUi {
 
     const bar = document.createElement('div');
     bar.className = 'hs-find';
+    this.barEl = bar;
 
     const prefix = document.createElement('span');
     prefix.className = 'hs-find-prefix';
@@ -164,22 +166,39 @@ export class FindBarUi {
       }
     });
 
+    bar.addEventListener('mousedown', (e) => {
+      if (e.target !== input) {
+        e.preventDefault();
+        input.focus();
+      }
+    });
+
+    input.addEventListener('blur', (e) => {
+      if (!this.barOpen || !this.barEl) return;
+      const nextTarget = e.relatedTarget;
+      if (nextTarget instanceof Node && this.barEl.contains(nextTarget)) {
+        return;
+      }
+      this.closeBar(false);
+    });
+
     bar.append(prefix, input, count);
     findLayer.appendChild(bar);
 
     this.setModalHandler((event) => this.handleGlobalKeyDown(event));
-    requestAnimationFrame(() => {
-      input.focus();
-      input.select();
-      if (this.lastQuery) {
-        this.runSearch(this.lastQuery, false);
-      }
-    });
+    window.addEventListener('mousedown', this.handleOutsideMouseDown, true);
+    input.focus();
+    input.select();
+    if (this.lastQuery) {
+      this.runSearch(this.lastQuery, false);
+    }
   }
 
   closeBar(clearHighlights: boolean): void {
     this.barOpen = false;
+    window.removeEventListener('mousedown', this.handleOutsideMouseDown, true);
     this.host.getLayers().find.innerHTML = '';
+    this.barEl = null;
     this.inputEl = null;
     this.countEl = null;
     this.setModalHandler(null);
@@ -291,6 +310,13 @@ export class FindBarUi {
       this.countEl.textContent = `${this.activeIndex + 1}/${this.matches.length}`;
     }
   }
+
+  private readonly handleOutsideMouseDown = (event: MouseEvent): void => {
+    if (!this.barOpen || !this.barEl) return;
+    if (!event.composedPath().includes(this.barEl)) {
+      this.closeBar(false);
+    }
+  };
 
   private handleGlobalKeyDown(event: KeyboardEvent): boolean {
     if (!this.barOpen) return false;

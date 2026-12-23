@@ -17,8 +17,9 @@ import { ShadowUiHost } from './ui/shadow-host.ts';
 
 interface HushSurfBootstrap {
   getApi: () => HushSurfApi;
+  markConfigExecuted: () => void;
   reportConfigError: (err: unknown) => void;
-  finalize: () => void;
+  finalize: (opts?: { expectUserConfig?: boolean }) => void;
 }
 
 declare global {
@@ -116,11 +117,44 @@ function initHushSurf(): void {
     openOmnibar: (opts) => omnibar.open(opts),
   });
 
+  const reportConfigError = (err: unknown) => {
+    const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
+    console.error('[hush-surf config error]', err);
+    void callRpc({ type: 'config.reportError', message }).catch(() => undefined);
+    // Show banner once DOM is ready
+    if (document.readyState === 'loading') {
+      window.addEventListener(
+        'DOMContentLoaded',
+        () => notify(`設定エラー: ${message}`, 5000),
+        { once: true },
+      );
+    } else {
+      notify(`設定エラー: ${message}`, 5000);
+    }
+  };
+
+  let configExecuted = false;
+  let bootstrapParseError: unknown = null;
+  const onBootstrapError = (event: ErrorEvent) => {
+    if (bootstrapParseError !== null) return;
+    bootstrapParseError = event.error ?? (event.message ? new Error(event.message) : null);
+  };
+  window.addEventListener('error', onBootstrapError);
+
   let finalized = false;
-  const finalize = () => {
+  const finalize = (opts?: { expectUserConfig?: boolean }) => {
     if (finalized) return;
     finalized = true;
+    window.removeEventListener('error', onBootstrapError);
     delete globalThis.__hushSurfBootstrap;
+    if (opts?.expectUserConfig && !configExecuted) {
+      reportConfigError(
+        bootstrapParseError ??
+          new SyntaxError(
+            'ユーザー設定 JS に構文エラーがあるため読み込めませんでした（DevTools コンソールで詳細を確認してください）',
+          ),
+      );
+    }
     engine.start();
     const host = window.location.hostname;
     if (host) {
@@ -134,21 +168,10 @@ function initHushSurf(): void {
 
   globalThis.__hushSurfBootstrap = {
     getApi: () => api,
-    reportConfigError: (err: unknown) => {
-      const message = err instanceof Error ? `${err.name}: ${err.message}` : String(err);
-      console.error('[hush-surf config error]', err);
-      void callRpc({ type: 'config.reportError', message }).catch(() => undefined);
-      // Show banner once DOM is ready
-      if (document.readyState === 'loading') {
-        window.addEventListener(
-          'DOMContentLoaded',
-          () => notify(`設定エラー: ${message}`, 5000),
-          { once: true },
-        );
-      } else {
-        notify(`設定エラー: ${message}`, 5000);
-      }
+    markConfigExecuted: () => {
+      configExecuted = true;
     },
+    reportConfigError,
     finalize,
   };
 

@@ -19,10 +19,11 @@ export async function isUserScriptsAvailable(): Promise<boolean> {
   }
 }
 
-function wrapUserConfigCode(rawCode: string): string {
+export function wrapUserConfigCode(rawCode: string): string {
   return `(() => {
   const boot = globalThis.__hushSurfBootstrap;
   if (!boot) return;
+  boot.markConfigExecuted();
   const api = boot.getApi();
   try {
 ${rawCode}
@@ -30,6 +31,10 @@ ${rawCode}
     boot.reportConfigError(err);
   }
 })();`;
+}
+
+export function buildFinalizeCode(expectUserConfig: boolean): string {
+  return `globalThis.__hushSurfBootstrap?.finalize({ expectUserConfig: ${expectUserConfig ? 'true' : 'false'} });`;
 }
 
 async function unregisterFallbackIfPresent(): Promise<void> {
@@ -85,6 +90,7 @@ async function doSyncScripts(): Promise<ExtensionStatus> {
 
     const js: chrome.userScripts.ScriptSource[] = [{ file: 'content.js' }];
     const trimmedCode = config.code.trim();
+    let hasUserConfig = false;
     if (trimmedCode.length > 0) {
       if (trimmedCode.startsWith('<')) {
         await setStoredConfigError(
@@ -92,9 +98,10 @@ async function doSyncScripts(): Promise<ExtensionStatus> {
         );
       } else {
         js.push({ code: wrapUserConfigCode(config.code) });
+        hasUserConfig = true;
       }
     }
-    js.push({ code: 'globalThis.__hushSurfBootstrap?.finalize();' });
+    js.push({ code: buildFinalizeCode(hasUserConfig) });
 
     await chrome.userScripts.register([
       {

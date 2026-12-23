@@ -28,7 +28,21 @@ describe('parseOpenInput', () => {
     assert.equal(res?.kind, 'alias');
     if (res?.kind === 'alias') {
       assert.equal(res.alias.alias, 'alc');
+      assert.equal(res.query, 'ubiquitous');
       assert.equal(res.url, 'https://eow.alc.co.jp/search?q=ubiquitous');
+    }
+
+    const trailingOnly = parseOpenInput('alc ', aliases, defaultSearch);
+    assert.equal(trailingOnly?.kind, 'alias');
+    if (trailingOnly?.kind === 'alias') {
+      assert.equal(trailingOnly.alias.alias, 'alc');
+      assert.equal(trailingOnly.query, '');
+    }
+
+    const padded = parseOpenInput('  alc   hello world  ', aliases, defaultSearch);
+    assert.equal(padded?.kind, 'alias');
+    if (padded?.kind === 'alias') {
+      assert.equal(padded.query, 'hello world');
     }
   });
 

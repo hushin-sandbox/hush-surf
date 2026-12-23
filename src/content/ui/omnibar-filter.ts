@@ -42,15 +42,16 @@ export function parseOpenInput(
   aliases: ReadonlyMap<string, SearchAlias>,
   defaultSearchUrl: string,
 ): ParsedOpenInput | null {
-  const trimmed = rawInput.trim();
+  const trimmedStart = rawInput.trimStart();
+  const trimmed = trimmedStart.trimEnd();
   if (!trimmed) return null;
 
-  const spaceIdx = trimmed.indexOf(' ');
+  const spaceIdx = trimmedStart.search(/\s/);
   if (spaceIdx > 0) {
-    const prefix = trimmed.slice(0, spaceIdx);
+    const prefix = trimmedStart.slice(0, spaceIdx);
     const alias = aliases.get(prefix);
     if (alias) {
-      const rest = trimmed.slice(spaceIdx + 1).trim();
+      const rest = trimmedStart.slice(spaceIdx + 1).trim();
       return {
         kind: 'alias',
         alias,

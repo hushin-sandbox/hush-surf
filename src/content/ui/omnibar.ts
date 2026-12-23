@@ -13,6 +13,7 @@ interface OmnibarRow {
   tag?: string;
   title: string;
   subtitle: string;
+  keepOpen?: boolean;
   onSelect: (newTab: boolean) => Promise<void> | void;
 }
 
@@ -272,7 +273,9 @@ export class OmnibarUi {
           tag: parsed.alias.alias,
           title: `${parsed.alias.name}: ${parsed.query || '(キーワード入力)'}`,
           subtitle: parsed.url,
+          keepOpen: !parsed.query,
           onSelect: async (newTab) => {
+            if (!parsed.query) return;
             await callRpc({
               type: 'tab.open',
               url: parsed.url,
@@ -341,6 +344,7 @@ export class OmnibarUi {
                 tag: `alias:${alias.alias}`,
                 title: `${alias.name} (${alias.alias} <検索語>)`,
                 subtitle: alias.urlTemplate,
+                keepOpen: true,
                 onSelect: () => {
                   if (this.inputEl) {
                     this.inputEl.value = `${alias.alias} `;
@@ -452,8 +456,7 @@ export class OmnibarUi {
   private async activateSelected(newTab: boolean): Promise<void> {
     const row = this.rows[this.selectedIndex];
     if (!row) return;
-    const isAliasPrefixHelper = row.tag?.startsWith('alias:');
-    if (!isAliasPrefixHelper) {
+    if (!row.keepOpen) {
       this.close();
     }
     try {

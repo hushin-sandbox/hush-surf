@@ -16,6 +16,13 @@ describe('generateHintLabels', () => {
       const unique = new Set(labels);
       assert.equal(unique.size, count);
 
+      for (const label of labels) {
+        assert.ok(
+          label.length > 0,
+          `Label must be non-empty (count=${count})`,
+        );
+      }
+
       // Prefix-free invariant: no label may be a prefix of any other label
       for (let i = 0; i < labels.length; i += 1) {
         for (let j = 0; j < labels.length; j += 1) {

@@ -14,7 +14,7 @@ export function generateHintLabels(count: number, rawChars: string): string[] {
   }
   const chars = uniqueChars.length >= 2 ? uniqueChars : ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'];
 
-  const queue: string[] = [''];
+  const queue: string[] = [...chars];
   while (queue.length < count) {
     const prefix = queue.shift();
     if (prefix === undefined) break;

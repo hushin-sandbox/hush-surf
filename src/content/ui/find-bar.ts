@@ -198,6 +198,12 @@ export class FindBarUi {
     }
   }
 
+  clearHighlightsIfActive(): boolean {
+    if (this.matches.length === 0) return false;
+    this.clearHighlights();
+    return true;
+  }
+
   next(): void {
     if (this.matches.length === 0) {
       if (this.lastQuery) {

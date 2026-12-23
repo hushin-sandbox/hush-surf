@@ -78,6 +78,7 @@ function initHushSurf(): void {
 
   const helpModal = new HelpModalUi(uiHost, setModalHandler);
   const findBar = new FindBarUi(uiHost, notify, setModalHandler);
+  engine.setEscapeHandler(() => findBar.clearHighlightsIfActive());
 
   const toggleEnabled = async () => {
     const host = window.location.hostname;

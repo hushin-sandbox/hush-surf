@@ -4,6 +4,7 @@ import { createConfigApi } from '../src/content/config-api.ts';
 import { createDefaultSettings } from '../src/content/defaults.ts';
 import {
   getPendingCandidates,
+  KeyEngine,
   KeyRegistry,
   matchKeyBuffer,
 } from '../src/content/key-engine.ts';
@@ -231,5 +232,100 @@ describe('KeyRegistry & matchKeyBuffer', () => {
     assert.equal(matchKeyBuffer(['g', 'g'], other).status, 'exact');
     assert.equal(matchKeyBuffer(['g', '0'], other).status, 'none');
     assert.equal(matchKeyBuffer(['g', 'S'], other).status, 'none');
+  });
+});
+
+describe('KeyEngine escape handler', () => {
+  it('invokes escapeHandler on Esc/Ctrl-[ only when no sequence is pending and clears highlights once', () => {
+    const prevWindow = globalThis.window;
+    const prevDocument = globalThis.document;
+    const prevElement = globalThis.Element;
+    const prevHTMLElement = globalThis.HTMLElement;
+
+    let keydownListener: ((e: KeyboardEvent) => void) | null = null;
+    class DummyElement {}
+    class DummyHTMLElement extends DummyElement {}
+
+    Object.assign(globalThis, {
+      Element: DummyElement,
+      HTMLElement: DummyHTMLElement,
+      document: {
+        readyState: 'complete',
+        activeElement: null,
+      },
+      window: {
+        location: { href: 'https://example.com/' },
+        addEventListener(type: string, fn: (e: KeyboardEvent) => void) {
+          if (type === 'keydown') keydownListener = fn;
+        },
+        setTimeout: globalThis.setTimeout.bind(globalThis),
+        clearTimeout: globalThis.clearTimeout.bind(globalThis),
+      },
+    });
+
+    try {
+      const registry = new KeyRegistry();
+      registry.registerCommand({ id: 'scroll.top', category: 'Scroll', description: 'top', handler: () => {} });
+      registry.bindDefault('gg', 'scroll.top');
+
+      const engine = new KeyEngine(registry, () => 1000, () => {});
+      let highlightsActive = true;
+      let clearedCount = 0;
+      engine.setEscapeHandler(() => {
+        if (!highlightsActive) return false;
+        highlightsActive = false;
+        clearedCount += 1;
+        return true;
+      });
+      engine.start();
+      assert.ok(keydownListener);
+
+      const dispatch = (key: string, ctrlKey = false) => {
+        let prevented = false;
+        let stopped = false;
+        keydownListener!({
+          key,
+          ctrlKey,
+          altKey: false,
+          metaKey: false,
+          shiftKey: false,
+          repeat: false,
+          composedPath: () => [],
+          preventDefault: () => {
+            prevented = true;
+          },
+          stopPropagation: () => {
+            stopped = true;
+          },
+        } as unknown as KeyboardEvent);
+        return { prevented, stopped };
+      };
+
+      // Pending prefix: first Esc cancels the prefix without clearing highlights
+      dispatch('g');
+      const cancelPrefix = dispatch('Escape');
+      assert.equal(cancelPrefix.prevented, true);
+      assert.equal(clearedCount, 0);
+      assert.equal(highlightsActive, true);
+
+      // Next Esc clears active highlights and consumes the event
+      const clearHighlights = dispatch('Escape');
+      assert.equal(clearHighlights.prevented, true);
+      assert.equal(clearHighlights.stopped, true);
+      assert.equal(clearedCount, 1);
+      assert.equal(highlightsActive, false);
+
+      // Once highlights are gone, Esc passes through to the page
+      const passThrough = dispatch('Escape');
+      assert.equal(passThrough.prevented, false);
+      assert.equal(passThrough.stopped, false);
+    } finally {
+      Object.assign(globalThis, {
+        window: prevWindow,
+        document: prevDocument,
+        Element: prevElement,
+        HTMLElement: prevHTMLElement,
+      });
+    }
   });
 });

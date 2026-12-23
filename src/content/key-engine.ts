@@ -360,6 +360,7 @@ export class KeyEngine {
   private buffer: string[] = [];
   private timer: number | null = null;
   private modalHandler: ((event: KeyboardEvent) => boolean) | null = null;
+  private escapeHandler: (() => boolean) | null = null;
   private siteDisabled = false;
   private readonly executedInitRules = new WeakSet<SiteRule>();
   private started = false;
@@ -392,6 +393,10 @@ export class KeyEngine {
     if (handler) {
       this.clearBuffer();
     }
+  }
+
+  setEscapeHandler(handler: (() => boolean) | null): void {
+    this.escapeHandler = handler;
   }
 
   setSiteDisabled(disabled: boolean): void {
@@ -508,6 +513,17 @@ export class KeyEngine {
       event.preventDefault();
       event.stopPropagation();
       this.clearBuffer();
+      return;
+    }
+
+    if (
+      !this.siteDisabled &&
+      this.buffer.length === 0 &&
+      (token === '<Esc>' || token === '<Ctrl-[>') &&
+      this.escapeHandler?.()
+    ) {
+      event.preventDefault();
+      event.stopPropagation();
       return;
     }
 

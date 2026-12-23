@@ -77,10 +77,7 @@ export class HelpModalUi {
 
     this.renderBody('');
     this.setModalHandler((event) => this.handleGlobalKeyDown(event));
-
-    requestAnimationFrame(() => {
-      filterInput.focus();
-    });
+    filterInput.focus();
   }
 
   close(): void {
@@ -169,6 +166,7 @@ export class HelpModalUi {
       this.close();
       return true;
     }
+    event.stopPropagation();
     return true;
   }
 }

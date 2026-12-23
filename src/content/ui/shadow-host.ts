@@ -379,6 +379,7 @@ export interface ShadowUiLayers {
 
 export class ShadowUiHost {
   private layers: ShadowUiLayers | null = null;
+  private readonly isolatedShadows = new WeakSet<ShadowRoot>();
 
   hasHost(): boolean {
     return Boolean(this.layers && document.getElementById(HOST_ID));
@@ -397,6 +398,15 @@ export class ShadowUiHost {
     }
 
     const shadow = host.shadowRoot ?? host.attachShadow({ mode: 'open' });
+    if (!this.isolatedShadows.has(shadow)) {
+      this.isolatedShadows.add(shadow);
+      const stopKeyLeak = (event: Event) => {
+        event.stopPropagation();
+      };
+      shadow.addEventListener('keydown', stopKeyLeak);
+      shadow.addEventListener('keypress', stopKeyLeak);
+      shadow.addEventListener('keyup', stopKeyLeak);
+    }
     shadow.innerHTML = '';
 
     const style = document.createElement('style');

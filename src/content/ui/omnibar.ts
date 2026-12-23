@@ -124,11 +124,7 @@ export class OmnibarUi {
     modalLayer.appendChild(backdrop);
 
     this.setModalHandler((event) => this.handleGlobalKeyDown(event));
-
-    // Focus input after attaching to DOM
-    requestAnimationFrame(() => {
-      input.focus();
-    });
+    input.focus();
 
     void this.initialLoad();
   }
@@ -520,6 +516,7 @@ export class OmnibarUi {
       this.close();
       return true;
     }
+    event.stopPropagation();
     return true;
   }
 }

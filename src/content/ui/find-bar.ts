@@ -330,6 +330,7 @@ export class FindBarUi {
       this.closeBar(true);
       return true;
     }
+    event.stopPropagation();
     return true;
   }
 }

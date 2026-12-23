@@ -80,14 +80,31 @@ function normalizeSpecialTag(rawInner: string): string | null {
     return null;
   }
 
-  const normalizedKey =
-    SPECIAL_KEY_ALIASES[keyPart.toLowerCase()] ??
-    (keyPart.length === 1 ? keyPart : null);
-  if (!normalizedKey) {
+  const alias = SPECIAL_KEY_ALIASES[keyPart.toLowerCase()];
+  if (alias) {
+    return formatModifiedKey({ ctrl, alt, meta, shift, key: alias });
+  }
+  if (keyPart.length !== 1) {
     return null;
   }
 
-  return formatModifiedKey({ ctrl, alt, meta, shift, key: normalizedKey });
+  const isAsciiLetter =
+    (keyPart >= 'a' && keyPart <= 'z') || (keyPart >= 'A' && keyPart <= 'Z');
+  if (isAsciiLetter) {
+    if (!ctrl && !alt && !meta && shift) {
+      return keyPart.toUpperCase();
+    }
+    const isUpper = keyPart >= 'A' && keyPart <= 'Z';
+    return formatModifiedKey({
+      ctrl,
+      alt,
+      meta,
+      shift: shift || isUpper,
+      key: keyPart.toLowerCase(),
+    });
+  }
+
+  return formatModifiedKey({ ctrl, alt, meta, shift, key: keyPart });
 }
 
 function formatModifiedKey(opts: {
@@ -147,12 +164,26 @@ export function normalizeKeySequence(sequence: string): string {
 
 export interface KeyEventLike {
   key: string;
+  code?: string;
   ctrlKey: boolean;
   altKey: boolean;
   metaKey: boolean;
   shiftKey: boolean;
   isComposing?: boolean;
   keyCode?: number;
+}
+
+function extractAltFallbackKey(code?: string): string | null {
+  if (!code) return null;
+  if (code.length === 4 && code.startsWith('Key')) {
+    const ch = code[3]!;
+    if (ch >= 'A' && ch <= 'Z') return ch.toLowerCase();
+  }
+  if (code.length === 6 && code.startsWith('Digit')) {
+    const ch = code[5]!;
+    if (ch >= '0' && ch <= '9') return ch;
+  }
+  return null;
 }
 
 /**
@@ -163,7 +194,22 @@ export function normalizeKeyboardEvent(event: KeyEventLike): string | null {
   if (event.isComposing || event.keyCode === 229) {
     return null;
   }
-  if (!event.key || MODIFIER_NAMES.has(event.key)) {
+  if (!event.key) {
+    return null;
+  }
+  if (event.key === 'Dead' && event.altKey) {
+    const fallback = extractAltFallbackKey(event.code);
+    if (fallback) {
+      return formatModifiedKey({
+        ctrl: event.ctrlKey,
+        alt: event.altKey,
+        meta: event.metaKey,
+        shift: event.shiftKey,
+        key: fallback,
+      });
+    }
+  }
+  if (MODIFIER_NAMES.has(event.key)) {
     return null;
   }
 
@@ -180,16 +226,18 @@ export function normalizeKeyboardEvent(event: KeyEventLike): string | null {
 
   if (event.key.length === 1) {
     if (event.ctrlKey || event.altKey || event.metaKey) {
-      // For letters with Ctrl/Alt/Meta, lowercase key when Shift is not held
-      const key =
-        !event.shiftKey && event.key >= 'A' && event.key <= 'Z'
-          ? event.key.toLowerCase()
-          : event.key;
+      let rawKey = event.key;
+      if (event.altKey && !/^[\x20-\x7e]$/.test(rawKey)) {
+        rawKey = extractAltFallbackKey(event.code) ?? rawKey;
+      }
+      const isAsciiLetter =
+        (rawKey >= 'a' && rawKey <= 'z') || (rawKey >= 'A' && rawKey <= 'Z');
+      const key = isAsciiLetter ? rawKey.toLowerCase() : rawKey;
       return formatModifiedKey({
         ctrl: event.ctrlKey,
         alt: event.altKey,
         meta: event.metaKey,
-        shift: event.shiftKey && !(key !== key.toLowerCase()),
+        shift: event.shiftKey,
         key,
       });
     }

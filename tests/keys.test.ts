@@ -30,6 +30,11 @@ describe('parseKeySequence', () => {
     assert.deepEqual(parseKeySequence('<Esc>'), ['<Esc>']);
     assert.deepEqual(parseKeySequence('<Shift-Tab>'), ['<Shift-Tab>']);
     assert.deepEqual(parseKeySequence('<Ctrl-->'), ['<Ctrl-->']);
+    assert.deepEqual(parseKeySequence('<Ctrl-Shift-a>'), ['<Ctrl-Shift-a>']);
+    assert.deepEqual(parseKeySequence('<Ctrl-Shift-A>'), ['<Ctrl-Shift-a>']);
+    assert.deepEqual(parseKeySequence('<Ctrl-A>'), ['<Ctrl-Shift-a>']);
+    assert.deepEqual(parseKeySequence('<Shift-a>'), ['A']);
+    assert.deepEqual(parseKeySequence('<Shift-A>'), ['A']);
   });
 });
 
@@ -65,6 +70,37 @@ describe('normalizeKeyboardEvent', () => {
     assert.equal(
       normalizeKeyboardEvent({ key: 'p', ctrlKey: false, altKey: true, metaKey: false, shiftKey: false }),
       '<Alt-p>',
+    );
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'A', ctrlKey: true, altKey: false, metaKey: false, shiftKey: true }),
+      '<Ctrl-Shift-a>',
+    );
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'a', ctrlKey: true, altKey: false, metaKey: false, shiftKey: false }),
+      '<Ctrl-a>',
+    );
+  });
+
+  it('normalizes macOS Option+letter events via event.code fallback', () => {
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'ß', code: 'KeyS', ctrlKey: false, altKey: true, metaKey: false, shiftKey: false }),
+      '<Alt-s>',
+    );
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'π', code: 'KeyP', ctrlKey: false, altKey: true, metaKey: false, shiftKey: false }),
+      '<Alt-p>',
+    );
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'Í', code: 'KeyS', ctrlKey: false, altKey: true, metaKey: false, shiftKey: true }),
+      '<Alt-Shift-s>',
+    );
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'Dead', code: 'KeyE', ctrlKey: false, altKey: true, metaKey: false, shiftKey: false }),
+      '<Alt-e>',
+    );
+    assert.equal(
+      normalizeKeyboardEvent({ key: 'Dead', code: 'KeyE', ctrlKey: false, altKey: false, metaKey: false, shiftKey: false }),
+      null,
     );
   });
 });
